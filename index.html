@@ -275,33 +275,22 @@
     });
   }
 
-  function carregarImagem(event) {
+    function carregarImagem(event) {
     const file = event.target.files[0];
     if (!file) return;
 
+    document.getElementById('nome-arquivo').innerText = "Carregando print...";
+    document.getElementById('preview-box').style.display = 'flex';
+
     const reader = new FileReader();
     reader.onload = function(e) {
-      const imgTemp = new Image();
-      imgTemp.onload = function() {
-        const canvas = document.createElement('canvas');
-        const maxDim = 1024;
-        let w = imgTemp.width;
-        let h = imgTemp.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-          else { w = Math.round((w * maxDim) / h); h = maxDim; }
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(imgTemp, 0, 0, w, h);
-
-        base64Image = canvas.toDataURL('image/jpeg', 0.85);
-        document.getElementById('preview-img').src = base64Image;
-        document.getElementById('nome-arquivo').innerText = file.name || "imagem_questao.jpg";
-        document.getElementById('preview-box').style.display = 'flex';
-      };
-      imgTemp.src = e.target.result;
+      base64Image = e.target.result;
+      document.getElementById('preview-img').src = base64Image;
+      document.getElementById('nome-arquivo').innerText = file.name || "print_questao.jpg";
+    };
+    reader.onerror = function() {
+      alert("Erro ao ler o print. Tente tirar outro print ou escolher outra imagem.");
+      removerImagem();
     };
     reader.readAsDataURL(file);
   }
