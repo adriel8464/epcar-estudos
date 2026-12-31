@@ -100,7 +100,6 @@
   let base64Image = null;
   let pdfMotorPronto = false;
 
-  // Monta os endereços sem usar palavras inteiras de domínio para não serem alterados
   const proto = "https" + "://";
   const cdnDomain = "cdnjs" + "." + "cloudflare" + "." + "com";
   const cdnBase = proto + cdnDomain + "/ajax/libs/pdf.js/2.16.105";
@@ -206,7 +205,7 @@
     respDiv.style.display = 'block';
     respDiv.innerText = "Pensando na resposta...";
 
-    let modeloEscolhido = "llama-3.3-70b-versatile";
+    let modeloEscolhido = "openai/gpt-oss-120b";
     let mensagens = [
       {
         role: "system",
@@ -215,7 +214,7 @@
     ];
 
     if (base64Image) {
-      modeloEscolhido = "meta-llama/llama-4-scout-17b-16e-instruct";
+      modeloEscolhido = "qwen/qwen3.8-27b";
       mensagens.push({
         role: "user",
         content: [
