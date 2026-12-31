@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>EPCAR Estudos + IA</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -24,17 +24,33 @@
     .btn-primary { background: #0284c7; color: white; }
     .btn-secondary { background: #10b981; color: white; }
     .btn-ai { background: #8b5cf6; color: white; width: 100%; }
-    .btn-small { padding: 8px 12px; font-size: 0.85rem; background: #475569; color: white; flex: none; }
+    .btn-small { padding: 8px 10px; font-size: 0.85rem; background: #475569; color: white; flex: none; }
+    .btn-fullscreen { padding: 8px 10px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
     
+    /* Leitor Normal e Tela Cheia */
     #leitor-interno { display: none; margin-top: 14px; background: #0f172a; padding: 10px; border-radius: 8px; }
-    .pdf-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
-    #pdf-canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; display: block; }
+    #leitor-interno.tela-cheia {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: 9999; margin: 0; border-radius: 0; overflow-y: auto; background: #020617;
+      display: flex; flex-direction: column;
+    }
+    .pdf-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
+    #pdf-canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; display: block; margin: 0 auto; }
     
+    /* Área do Print / Filetinho com Miniatura */
     .file-label {
       display: block; background: #334155; color: #e2e8f0; padding: 12px;
       text-align: center; border-radius: 8px; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem; font-weight: bold;
+      border: 1px dashed #64748b;
     }
-    #preview-img { max-width: 100%; max-height: 220px; border-radius: 8px; display: none; margin: 10px auto; }
+    #preview-box {
+      display: none; background: #0f172a; border: 1px solid #475569; border-radius: 8px;
+      padding: 8px; margin-bottom: 10px; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    #preview-img { width: 65px; height: 65px; object-fit: cover; border-radius: 6px; border: 1px solid #8b5cf6; }
+    .preview-info { flex: 1; font-size: 0.85rem; color: #cbd5e1; }
+    .btn-remover { background: #ef4444; color: white; padding: 6px 10px; font-size: 0.8rem; border-radius: 6px; flex: none; }
+
     #resposta-ia {
       background: #0f172a; padding: 14px; border-radius: 8px; margin-top: 12px;
       line-height: 1.5; white-space: pre-wrap; font-size: 0.95rem; border-left: 4px solid #8b5cf6; display: none;
@@ -72,9 +88,10 @@
 
     <div id="leitor-interno">
       <div class="pdf-nav">
-        <button class="btn-small" onclick="mudarPagina(-1)">⬅️ Anterior</button>
-        <span id="info-pagina" style="font-size: 0.9rem; font-weight: bold;">Carregando motor PDF...</span>
-        <button class="btn-small" onclick="mudarPagina(1)">Próxima ➡️</button>
+        <button class="btn-small" onclick="mudarPagina(-1)">⬅️</button>
+        <span id="info-pagina" style="font-size: 0.85rem; font-weight: bold;">Carregando...</span>
+        <button class="btn-small" onclick="mudarPagina(1)">➡️</button>
+        <button class="btn-fullscreen" id="btnTelaCheia" onclick="alternarTelaCheia()">⛶ Tela Cheia</button>
       </div>
       <canvas id="pdf-canvas"></canvas>
     </div>
@@ -84,7 +101,16 @@
     <h2>🤖 Tutor IA (Texto ou Print da Questão)</h2>
     <label class="file-label" for="imagemInput">📷 Anexar Print / Foto da Questão</label>
     <input type="file" id="imagemInput" accept="image/*" style="display:none;" onchange="carregarImagem(event)">
-    <img id="preview-img" alt="Preview da questão">
+    
+    <!-- Filetinho com a miniatura do print anexado -->
+    <div id="preview-box">
+      <img id="preview-img" alt="Miniatura do print">
+      <div class="preview-info">
+        <strong style="color:#38bdf8;">Print anexado!</strong><br>
+        <span id="nome-arquivo" style="font-size:0.75rem; color:#94a3b8;">Pronto para enviar</span>
+      </div>
+      <button class="btn-remover" onclick="removerImagem()">✖ Remover</button>
+    </div>
     
     <textarea id="perguntaInput" rows="3" placeholder="Digite sua dúvida ou cole o enunciado da questão..."></textarea>
     <button class="btn-ai" id="btnEnviar" onclick="perguntarIA()">Resolver Questão com IA</button>
@@ -128,16 +154,29 @@
     }
   }
 
+  function alternarTelaCheia() {
+    const container = document.getElementById('leitor-interno');
+    const btn = document.getElementById('btnTelaCheia');
+    container.classList.toggle('tela-cheia');
+    if (container.classList.contains('tela-cheia')) {
+      btn.innerText = "✖ Sair";
+      btn.style.background = "#ef4444";
+    } else {
+      btn.innerText = "⛶ Tela Cheia";
+      btn.style.background = "#0284c7";
+    }
+  }
+
   function renderizarPagina(num) {
     pdfDoc.getPage(num).then(function(page) {
-      const viewport = page.getViewport({ scale: 1.6 });
+      const viewport = page.getViewport({ scale: 1.8 });
       const canvas = document.getElementById('pdf-canvas');
       const ctx = canvas.getContext('2d');
       canvas.height = viewport.height;
       canvas.width = viewport.width;
 
       page.render({ canvasContext: ctx, viewport: viewport });
-      document.getElementById('info-pagina').innerText = `Página ${num} de ${pdfDoc.numPages}`;
+      document.getElementById('info-pagina').innerText = `Pág ${num}/${pdfDoc.numPages}`;
     });
   }
 
@@ -161,104 +200,43 @@
 
     const container = document.getElementById('leitor-interno');
     container.style.display = 'block';
-    document.getElementById('info-pagina').innerText = "Abrindo PDF interno...";
+    document.getElementById('info-pagina').innerText = "Abrindo...";
 
     window.pdfjsLib.getDocument(url).promise.then(function(pdf) {
       pdfDoc = pdf;
       pageNum = 1;
       renderizarPagina(pageNum);
     }).catch(function(err) {
-      document.getElementById('info-pagina').innerText = "Erro: arquivo " + tipo + ano + ".pdf não encontrado.";
+      document.getElementById('info-pagina').innerText = "Erro: " + tipo + ano + ".pdf não achado.";
     });
   }
 
+  // Comprime e mostra o print no filetinho com miniatura
   function carregarImagem(event) {
     const file = event.target.files[0];
     if (!file) return;
+
     const reader = new FileReader();
     reader.onload = function(e) {
-      base64Image = e.target.result;
-      const img = document.getElementById('preview-img');
-      img.src = base64Image;
-      img.style.display = 'block';
+      const imgTemp = new Image();
+      imgTemp.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxDim = 1024;
+        let w = imgTemp.width;
+        let h = imgTemp.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgTemp, 0, 0, w, h);
+
+        base64Image = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('preview-img').src = base64Image;
+        document.getElementById('nome-arquivo').innerText = file.name || "imagem_questao.jpg";
+        document.getElementById('preview-box').style.display = 'flex';
+      };
+      imgTemp.src = e.target.result;
     };
-    reader.readAsDataURL(file);
-  }
-
-  async function perguntarIA() {
-    const apiKey = localStorage.getItem('groq_api_key') || document.getElementById('apiKeyInput').value.trim();
-    const texto = document.getElementById('perguntaInput').value.trim();
-    const respDiv = document.getElementById('resposta-ia');
-    const btn = document.getElementById('btnEnviar');
-
-    if (!apiKey) {
-      alert("Por favor, cole e salve sua chave gsk_... da Groq primeiro!");
-      return;
-    }
-    if (!texto && !base64Image) {
-      alert("Digite uma dúvida ou anexe o print de uma questão.");
-      return;
-    }
-
-    btn.disabled = true;
-    btn.innerText = "⏳ Analisando...";
-    respDiv.style.display = 'block';
-    respDiv.innerText = "Pensando na resposta...";
-
-    let modeloEscolhido = "openai/gpt-oss-120b";
-    let mensagens = [
-      {
-        role: "system",
-        content: "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, com linguagem clara, direta e didática."
-      }
-    ];
-
-    if (base64Image) {
-      modeloEscolhido = "qwen/qwen3.8-27b";
-      mensagens.push({
-        role: "user",
-        content: [
-          { type: "text", text: texto || "Resolva esta questão da prova da EPCAR passo a passo e indique a alternativa correta." },
-          { type: "image_url", image_url: { url: base64Image } }
-        ]
-      });
-    } else {
-      mensagens.push({
-        role: "user",
-        content: texto
-      });
-    }
-
-    try {
-      const apiDomain = "api" + "." + "groq" + "." + "com";
-      const apiEndpoint = proto + apiDomain + "/openai/v1/chat/completions";
-      const response = await fetch(apiEndpoint, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: modeloEscolhido,
-          messages: mensagens,
-          temperature: 0.3
-        })
-      });
-
-      const data = await response.json();
-      if (data.error) {
-        respDiv.innerText = "Erro da Groq: " + data.error.message;
-      } else {
-        respDiv.innerText = data.choices[0].message.content;
-      }
-    } catch (err) {
-      respDiv.innerText = "Erro de conexão: " + err.message;
-    } finally {
-      btn.disabled = false;
-      btn.innerText = "Resolver Questão com IA";
-    }
-  }
-</script>
-
-</body>
-</html>
