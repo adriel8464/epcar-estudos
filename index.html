@@ -26,9 +26,8 @@
     .btn-ai { background: #8b5cf6; color: white; width: 100%; }
     .btn-small { padding: 8px 10px; font-size: 0.85rem; background: #475569; color: white; flex: none; }
     .btn-fullscreen { padding: 8px 10px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
-    
     #leitor-interno { display: none; margin-top: 14px; background: #0f172a; padding: 10px; border-radius: 8px; }
-     #leitor-interno.tela-cheia {
+    #leitor-interno.tela-cheia {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       z-index: 9999; margin: 0; padding: 0; border-radius: 0;
       background: #020617; display: block;
@@ -42,12 +41,10 @@
       padding: 8px; -webkit-overflow-scrolling: touch;
       touch-action: pan-x pan-y;
     }
-
     #pdf-canvas {
       width: 100%; height: auto; border-radius: 6px; background: #fff;
       display: block; margin: 0 auto; transform-origin: top left;
     }
-    
     .file-label {
       display: block; background: #334155; color: #e2e8f0; padding: 12px;
       text-align: center; border-radius: 8px; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem; font-weight: bold;
@@ -67,7 +64,6 @@
   </style>
 </head>
 <body>
-
 <header>
   <h1>✈️ Portal EPCAR - Provas & Tutor IA</h1>
 </header>
@@ -84,7 +80,8 @@
   </div>
 
   <div class="card">
-        <select id="anoSelect">
+    <h2>📚 Provas Anteriores</h2>
+    <select id="anoSelect">
       <option value="2025" selected>Prova EPCAR 2025</option>
       <option value="2024">Prova EPCAR 2024</option>
       <option value="2023">Prova EPCAR 2023</option>
@@ -138,7 +135,7 @@
 
 </div>
 <script>
-    const arquivosPorAno = {
+  const arquivosPorAno = {
     "2025": { prova: "prova2025.pdf", gabarito: "gabarito2025.pdf" },
     "2024": { prova: "prova2024.pdf", gabarito: "gabarito 2024.pdf" },
     "2023": { prova: "prova2023.pdf", gabarito: "gabarito2023.pdf" },
@@ -149,6 +146,7 @@
     "2018": { prova: "2018-epcar-portmat-ing.pdf", gabarito: "2018-epcar-gabarito-portmating.pdf" },
     "2016": { prova: "2016-EPCAr-PORTMAT.pdf", gabarito: "2016-EPCAr-GABARITO-PORTMA.pdf" }
   };
+
   let pdfDoc = null;
   let pageNum = 1;
   let zoomPercent = 100;
@@ -190,8 +188,7 @@
 
   function alterarZoom(delta) {
     zoomPercent = Math.min(350, Math.max(100, zoomPercent + delta));
-    const canvas = document.getElementById('pdf-canvas');
-    canvas.style.width = zoomPercent + "%";
+    document.getElementById('pdf-canvas').style.width = zoomPercent + "%";
   }
 
   function alternarTelaCheia() {
@@ -226,12 +223,12 @@
     let textoPaginaAnterior = num > 1 ? await extrairTextoPagina(num - 1) : "";
     let textoPaginaSeguinte = num < pdfDoc.numPages ? await extrairTextoPagina(num + 1) : "";
 
-    contextoProvaAtual = `Prova EPCAR ${ano} (Páginas ${Math.max(1, num - 1)} a ${Math.min(pdfDoc.numPages, num + 1)}):\n` +
-      `[Página Anterior]: ${textoPaginaAnterior}\n\n` +
-      `[Página Atual ${num}]: ${textoPaginaAtual}\n\n` +
-      `[Próxima Página]: ${textoPaginaSeguinte}`;
+    contextoProvaAtual = "Prova EPCAR " + ano + " (Páginas " + Math.max(1, num - 1) + " a " + Math.min(pdfDoc.numPages, num + 1) + "):\n" +
+      "[Página Anterior]: " + textoPaginaAnterior + "\n\n" +
+      "[Página Atual " + num + "]: " + textoPaginaAtual + "\n\n" +
+      "[Próxima Página]: " + textoPaginaSeguinte;
 
-    document.getElementById('contexto-pdf-status').innerText = `✅ IA conectada à Prova EPCAR ${ano} (Pág. ${num} + textos ao redor carregados!)`;
+    document.getElementById('contexto-pdf-status').innerText = "✅ IA conectada à Prova EPCAR " + ano + " (Pág. " + num + " carregada!)";
   }
 
   function renderizarPagina(num) {
@@ -243,7 +240,7 @@
       canvas.width = viewport.width;
 
       page.render({ canvasContext: ctx, viewport: viewport });
-      document.getElementById('info-pagina').innerText = `Pág ${num}/${pdfDoc.numPages}`;
+      document.getElementById('info-pagina').innerText = "Pág " + num + "/" + pdfDoc.numPages;
       atualizarContextoIA(num);
     });
   }
@@ -265,13 +262,12 @@
     }
     const ano = document.getElementById('anoSelect').value;
     const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-        const item = arquivosPorAno[ano];
+    const item = arquivosPorAno[ano];
     if (!item || !item[tipo]) {
       alert("Arquivo não encontrado para este ano.");
       return;
     }
     const url = base + encodeURIComponent(item[tipo]);
-    
 
     const container = document.getElementById('leitor-interno');
     container.style.display = 'block';
@@ -284,11 +280,11 @@
       document.getElementById('pdf-canvas').style.width = "100%";
       renderizarPagina(pageNum);
     }).catch(function(err) {
-      document.getElementById('info-pagina').innerText = "Erro: " + tipo + ano + ".pdf não achado.";
+      document.getElementById('info-pagina').innerText = "Erro: " + item[tipo] + " não achado.";
     });
   }
 
-    function carregarImagem(event) {
+  function carregarImagem(event) {
     const file = event.target.files[0];
     if (!file) return;
 
@@ -302,7 +298,7 @@
       document.getElementById('nome-arquivo').innerText = file.name || "print_questao.jpg";
     };
     reader.onerror = function() {
-      alert("Erro ao ler o print. Tente tirar outro print ou escolher outra imagem.");
+      alert("Erro ao ler o print.");
       removerImagem();
     };
     reader.readAsDataURL(file);
@@ -312,6 +308,27 @@
     base64Image = null;
     document.getElementById('imagemInput').value = "";
     document.getElementById('preview-box').style.display = 'none';
+  }
+
+  function limparMatematica(textoBruto) {
+    let t = textoBruto.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    t = t.split("\\[").join("").split("\\]").join("");
+    t = t.split("\\(").join("").split("\\)").join("");
+    t = t.replace(/\\text\{([^}]*)\}/g, "$1");
+    t = t.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1 / $2)");
+    t = t.split("\\Delta").join("Δ");
+    t = t.split("\\times").join("×").split("\\cdot").join("×");
+    t = t.split("\\div").join("÷");
+    t = t.replace(/\\sqrt\{([^}]*)\}/g, "√($1)");
+    t = t.replace(/\^\{([^}]*)\}/g, "^$1");
+    t = t.split("\\;").join(" ").split("\\,").join(" ").split("\\!").join("");
+    t = t.split("\\bigl").join("").split("\\bigr").join("");
+    t = t.split("\\left").join("").split("\\right").join("");
+    t = t.replace(/\*\*(.*?)\*\*/g, "<strong style='color:#38bdf8;'>$1</strong>");
+    t = t.replace(/^###\s*(.*$)/gim, "<div style='color:#a78bfa; font-weight:bold; font-size:1.05rem; margin-top:10px;'>$1</div>");
+    t = t.replace(/^##\s*(.*$)/gim, "<div style='color:#38bdf8; font-weight:bold; font-size:1.1rem; margin-top:12px;'>$1</div>");
+    t = t.replace(/---/g, "<hr style='border:0; border-top:1px solid #334155; margin:10px 0;'>");
+    return t;
   }
 
   async function perguntarIA() {
@@ -336,10 +353,11 @@
     respDiv.style.display = 'block';
     respDiv.innerText = "Lendo os textos da prova e montando a explicação...";
 
-        let sistemaPrompt = "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, de forma muito simples, direta e fácil de ler no celular. REGRA OBRIGATÓRIA DE FORMATAÇÃO: NUNCA use códigos LaTeX com barras invertidas (como \\(, \\), \\[, \\], \\frac, \\times, \\bigl, \\text ou _{}). Escreva todas as fórmulas e contas usando apenas texto comum e símbolos simples do teclado, como: x para multiplicação, / para divisão, ² e ³ para potências, √ para raiz quadrada e ° para graus. Separe cada passo em linhas curtas e destaque a resposta final.";
+    let sistemaPrompt = "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, de forma muito simples, direta e fácil de ler no celular. Nunca use códigos LaTeX com barras invertidas. Escreva todas as fórmulas usando apenas texto comum e símbolos simples como x, /, ², ³, √ e °.";
     if (contextoProvaAtual) {
       sistemaPrompt += "\n\nUse o conteúdo extraído diretamente da prova que o aluno está lendo agora como referência principal:\n" + contextoProvaAtual.substring(0, 14000);
     }
+
     let modeloEscolhido = "openai/gpt-oss-120b";
     let mensagens = [
       { role: "system", content: sistemaPrompt }
@@ -368,45 +386,3 @@
         method: "POST",
         headers: {
           "Authorization": "Bearer " + apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: modeloEscolhido,
-          messages: mensagens,
-          temperature: 0.3
-        })
-      });
-
-      const data = await response.json();
-                if (data.error) {
-        respDiv.innerText = "Erro da Groq: " + data.error.message;
-      } else 
-              let respostaLimpa = data.choices[0].message.content
-          .replace(/</g, "&lt;").replace(/>/g, "&gt;")
-          .replace(/\\\[|\\\]|\\\(|\\\)/g, "")
-          .replace(/\\text\{([^}]*)\}/g, "$1")
-          .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1 / $2)")
-          .replace(/\\Delta/g, "Δ")
-          .replace(/\\times|\\cdot/g, "×")
-          .replace(/\\div/g, "÷")
-          .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
-          .replace(/\^\{([^}]*)\}/g, "^$1")
-          .replace(/\\;|\\,|\\!/g, " ")
-          .replace(/\\bigl|\\bigr|\\left|\\right/g, "")
-          .replace(/\*\*(.*?)\*\*/g, "<strong style='color:#38bdf8;'>$1</strong>")
-          .replace(/^###\s*(.*$)/gim, "<div style='color:#a78bfa; font-weight:bold; font-size:1.05rem; margin-top:10px;'>$1</div>")
-          .replace(/^##\s*(.*$)/gim, "<div style='color:#38bdf8; font-weight:bold; font-size:1.1rem; margin-top:12px;'>$1</div>")
-          .replace(/---/g, "<hr style='border:0; border-top:1px solid #334155; margin:10px 0;'>");
-        respDiv.innerHTML = respostaLimpa;
-                  
-    } catch (err) {
-      respDiv.innerText = "Erro de conexão: " + err.message;
-    } finally {
-      btn.disabled = false;
-      btn.innerText = "Resolver Questão com IA";
-    }
-  }
-</script>
-
-</body>
-</html>
