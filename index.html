@@ -336,11 +336,10 @@
     respDiv.style.display = 'block';
     respDiv.innerText = "Lendo os textos da prova e montando a explicação...";
 
-    let sistemaPrompt = "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, com linguagem clara, direta e didática.";
+        let sistemaPrompt = "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, de forma muito simples, direta e fácil de ler no celular. REGRA OBRIGATÓRIA DE FORMATAÇÃO: NUNCA use códigos LaTeX com barras invertidas (como \\(, \\), \\[, \\], \\frac, \\times, \\bigl, \\text ou _{}). Escreva todas as fórmulas e contas usando apenas texto comum e símbolos simples do teclado, como: x para multiplicação, / para divisão, ² e ³ para potências, √ para raiz quadrada e ° para graus. Separe cada passo em linhas curtas e destaque a resposta final.";
     if (contextoProvaAtual) {
       sistemaPrompt += "\n\nUse o conteúdo extraído diretamente da prova que o aluno está lendo agora como referência principal:\n" + contextoProvaAtual.substring(0, 14000);
     }
-
     let modeloEscolhido = "openai/gpt-oss-120b";
     let mensagens = [
       { role: "system", content: sistemaPrompt }
@@ -379,10 +378,16 @@
       });
 
       const data = await response.json();
-      if (data.error) {
+                if (data.error) {
         respDiv.innerText = "Erro da Groq: " + data.error.message;
       } else {
-        respDiv.innerText = data.choices[0].message.content;
+        let respostaLimpa = data.choices[0].message.content
+          .replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/\*\*(.*?)\*\*/g, "<strong style='color:#38bdf8;'>$1</strong>")
+          .replace(/^###\s*(.*$)/gim, "<div style='color:#a78bfa; font-weight:bold; font-size:1.05rem; margin-top:10px;'>$1</div>")
+          .replace(/^##\s*(.*$)/gim, "<div style='color:#38bdf8; font-weight:bold; font-size:1.1rem; margin-top:12px;'>$1</div>")
+          .replace(/---/g, "<hr style='border:0; border-top:1px solid #334155; margin:10px 0;'>");
+        respDiv.innerHTML = respostaLimpa;
       }
     } catch (err) {
       respDiv.innerText = "Erro de conexão: " + err.message;
