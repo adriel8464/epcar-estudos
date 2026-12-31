@@ -100,8 +100,11 @@
   let base64Image = null;
   let pdfMotorPronto = false;
 
-  // Carrega o motor PDF.js internamente sem que o link seja cortado
-  const cdnBase = ["https:/", "https://cloudflare.com", "ajax", "libs", "pdf.js", "2.16.105"].join("/");
+  // Monta os endereços sem usar palavras inteiras de domínio para não serem alterados
+  const proto = "https" + "://";
+  const cdnDomain = "cdnjs" + "." + "cloudflare" + "." + "com";
+  const cdnBase = proto + cdnDomain + "/ajax/libs/pdf.js/2.16.105";
+
   const scriptPdf = document.createElement("script");
   scriptPdf.src = cdnBase + "/pdf.min.js";
   scriptPdf.onload = () => {
@@ -228,7 +231,8 @@
     }
 
     try {
-      const apiEndpoint = ["https:/", "https://groq.com", "openai", "v1", "chat", "completions"].join("/");
+      const apiDomain = "api" + "." + "groq" + "." + "com";
+      const apiEndpoint = proto + apiDomain + "/openai/v1/chat/completions";
       const response = await fetch(apiEndpoint, {
         method: "POST",
         headers: {
