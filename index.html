@@ -380,7 +380,7 @@
       const data = await response.json();
                 if (data.error) {
         respDiv.innerText = "Erro da Groq: " + data.error.message;
-      } else {
+      } else 
               let respostaLimpa = data.choices[0].message.content
           .replace(/</g, "&lt;").replace(/>/g, "&gt;")
           .replace(/\\\[|\\\]|\\\(|\\\)/g, "")
