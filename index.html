@@ -25,16 +25,27 @@
     .btn-secondary { background: #10b981; color: white; }
     .btn-ai { background: #8b5cf6; color: white; width: 100%; }
     .btn-small { padding: 8px 10px; font-size: 0.85rem; background: #475569; color: white; flex: none; }
-    .btn-fullscreen { padding: 8px 12px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
+    .btn-fullscreen { padding: 8px 10px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
+    
     #leitor-interno { display: none; margin-top: 14px; background: #0f172a; padding: 10px; border-radius: 8px; }
     #leitor-interno.tela-cheia {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      z-index: 9999; margin: 0; border-radius: 0; overflow-y: auto; background: #020617;
-      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 9999; margin: 0; padding: 0; border-radius: 0;
+      background: #020617; display: flex; flex-direction: column;
     }
-    .pdf-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
-    #pdf-canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; display: block; margin: 0 auto; }
- height: auto; border-radius: 6px; background: #fff; display: block; margin: 0 auto; }
+    .pdf-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 4px; background: #1e293b; padding: 8px; z-index: 10; flex-wrap: wrap;
+    }
+    #canvas-scroll {
+      overflow: auto; width: 100%; flex: 1; text-align: center;
+      padding: 8px; -webkit-overflow-scrolling: touch;
+    }
+    #pdf-canvas {
+      width: 100%; height: auto; border-radius: 6px; background: #fff;
+      display: block; margin: 0 auto; transform-origin: top left;
+    }
+    
     .file-label {
       display: block; background: #334155; color: #e2e8f0; padding: 12px;
       text-align: center; border-radius: 8px; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem; font-weight: bold;
@@ -94,16 +105,21 @@
     <div id="leitor-interno">
       <div class="pdf-nav">
         <button class="btn-small" onclick="mudarPagina(-1)">⬅️</button>
-        <span id="info-pagina" style="font-size: 0.85rem; font-weight: bold;">Carregando...</span>
+        <span id="info-pagina" style="font-size: 0.8rem; font-weight: bold;">Carregando...</span>
         <button class="btn-small" onclick="mudarPagina(1)">➡️</button>
+        <button class="btn-small" onclick="alterarZoom(-25)">🔍-</button>
+        <button class="btn-small" onclick="alterarZoom(25)">🔍+</button>
         <button class="btn-fullscreen" id="btnTelaCheia" onclick="alternarTelaCheia()">⛶ Tela Cheia</button>
       </div>
-      <canvas id="pdf-canvas"></canvas>
+      <div id="canvas-scroll">
+        <canvas id="pdf-canvas"></canvas>
+      </div>
     </div>
   </div>
 
   <div class="card">
-    <h2>🤖 Tutor IA (Texto ou Print da Questão)</h2>
+    <h2>🤖 Tutor IA (Conhece a Prova Aberta + Prints)</h2>
+    <small id="contexto-pdf-status" style="color: #38bdf8; display: block; margin-bottom: 8px;">💡 Abra uma prova acima para a IA ler automaticamente as questões e textos dela.</small>
     <label class="file-label" for="imagemInput">📷 Anexar Print / Foto da Questão</label>
     <input type="file" id="imagemInput" accept="image/*" style="display:none;" onchange="carregarImagem(event)">
     
@@ -116,7 +132,7 @@
       <button class="btn-remover" onclick="removerImagem()" title="Remover print">✖</button>
     </div>
     
-    <textarea id="perguntaInput" rows="3" placeholder="Digite sua dúvida ou cole o enunciado da questão..."></textarea>
+    <textarea id="perguntaInput" rows="3" placeholder="Ex: Explique a questão 4 usando o texto base..."></textarea>
     <button class="btn-ai" id="btnEnviar" onclick="perguntarIA()">Resolver Questão com IA</button>
     
     <div id="resposta-ia"></div>
@@ -126,8 +142,10 @@
 <script>
   let pdfDoc = null;
   let pageNum = 1;
+  let zoomPercent = 100;
   let base64Image = null;
   let pdfMotorPronto = false;
+  let contextoProvaAtual = "";
 
   const proto = "https" + "://";
   const cdnDomain = "cdnjs" + "." + "cloudflare" + "." + "com";
@@ -154,13 +172,17 @@
   function salvarChave() {
     const chave = document.getElementById('apiKeyInput').value.trim();
     if (chave) {
-      try {
-        localStorage.setItem('groq_api_key', chave);
-      } catch (e) {}
+      try { localStorage.setItem('groq_api_key', chave); } catch (e) {}
       document.getElementById('statusChave').innerText = "✅ Chave salva com sucesso!";
     } else {
       alert("Cole sua chave gsk_... antes de salvar.");
     }
+  }
+
+  function alterarZoom(delta) {
+    zoomPercent = Math.min(350, Math.max(100, zoomPercent + delta));
+    const canvas = document.getElementById('pdf-canvas');
+    canvas.style.width = zoomPercent + "%";
   }
 
   function alternarTelaCheia() {
@@ -173,12 +195,39 @@
     } else {
       btn.innerText = "⛶ Tela Cheia";
       btn.style.background = "#0284c7";
+      zoomPercent = 100;
+      document.getElementById('pdf-canvas').style.width = "100%";
     }
+  }
+
+  async function extrairTextoPagina(num) {
+    if (!pdfDoc) return "";
+    try {
+      const page = await pdfDoc.getPage(num);
+      const textContent = await page.getTextContent();
+      return textContent.items.map(item => item.str).join(" ");
+    } catch (e) {
+      return "";
+    }
+  }
+
+  async function atualizarContextoIA(num) {
+    const ano = document.getElementById('anoSelect').value;
+    let textoPaginaAtual = await extrairTextoPagina(num);
+    let textoPaginaAnterior = num > 1 ? await extrairTextoPagina(num - 1) : "";
+    let textoPaginaSeguinte = num < pdfDoc.numPages ? await extrairTextoPagina(num + 1) : "";
+
+    contextoProvaAtual = `Prova EPCAR ${ano} (Páginas ${Math.max(1, num - 1)} a ${Math.min(pdfDoc.numPages, num + 1)}):\n` +
+      `[Página Anterior]: ${textoPaginaAnterior}\n\n` +
+      `[Página Atual ${num}]: ${textoPaginaAtual}\n\n` +
+      `[Próxima Página]: ${textoPaginaSeguinte}`;
+
+    document.getElementById('contexto-pdf-status').innerText = `✅ IA conectada à Prova EPCAR ${ano} (Pág. ${num} + textos ao redor carregados!)`;
   }
 
   function renderizarPagina(num) {
     pdfDoc.getPage(num).then(function(page) {
-      const viewport = page.getViewport({ scale: 1.8 });
+      const viewport = page.getViewport({ scale: 2.2 });
       const canvas = document.getElementById('pdf-canvas');
       const ctx = canvas.getContext('2d');
       canvas.height = viewport.height;
@@ -186,6 +235,7 @@
 
       page.render({ canvasContext: ctx, viewport: viewport });
       document.getElementById('info-pagina').innerText = `Pág ${num}/${pdfDoc.numPages}`;
+      atualizarContextoIA(num);
     });
   }
 
@@ -194,6 +244,7 @@
     const nova = pageNum + delta;
     if (nova >= 1 && nova <= pdfDoc.numPages) {
       pageNum = nova;
+      document.getElementById('canvas-scroll').scrollTop = 0;
       renderizarPagina(pageNum);
     }
   }
@@ -214,6 +265,8 @@
     window.pdfjsLib.getDocument(url).promise.then(function(pdf) {
       pdfDoc = pdf;
       pageNum = 1;
+      zoomPercent = 100;
+      document.getElementById('pdf-canvas').style.width = "100%";
       renderizarPagina(pageNum);
     }).catch(function(err) {
       document.getElementById('info-pagina').innerText = "Erro: " + tipo + ano + ".pdf não achado.";
@@ -277,14 +330,16 @@
     btn.disabled = true;
     btn.innerText = "⏳ Analisando...";
     respDiv.style.display = 'block';
-    respDiv.innerText = "Pensando na resposta...";
+    respDiv.innerText = "Lendo os textos da prova e montando a explicação...";
+
+    let sistemaPrompt = "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, com linguagem clara, direta e didática.";
+    if (contextoProvaAtual) {
+      sistemaPrompt += "\n\nUse o conteúdo extraído diretamente da prova que o aluno está lendo agora como referência principal:\n" + contextoProvaAtual.substring(0, 14000);
+    }
 
     let modeloEscolhido = "openai/gpt-oss-120b";
     let mensagens = [
-      {
-        role: "system",
-        content: "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, com linguagem clara, direta e didática."
-      }
+      { role: "system", content: sistemaPrompt }
     ];
 
     if (base64Image) {
