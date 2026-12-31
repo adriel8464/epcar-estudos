@@ -25,9 +25,7 @@
     .btn-secondary { background: #10b981; color: white; }
     .btn-ai { background: #8b5cf6; color: white; width: 100%; }
     .btn-small { padding: 8px 10px; font-size: 0.85rem; background: #475569; color: white; flex: none; }
-    .btn-fullscreen { padding: 8px 10px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
-    
-    /* Leitor Normal e Tela Cheia */
+    .btn-fullscreen { padding: 8px 12px; font-size: 0.85rem; background: #0284c7; color: white; flex: none; }
     #leitor-interno { display: none; margin-top: 14px; background: #0f172a; padding: 10px; border-radius: 8px; }
     #leitor-interno.tela-cheia {
       position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
@@ -36,8 +34,6 @@
     }
     .pdf-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
     #pdf-canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; display: block; margin: 0 auto; }
-    
-    /* Área do Print / Filetinho com Miniatura */
     .file-label {
       display: block; background: #334155; color: #e2e8f0; padding: 12px;
       text-align: center; border-radius: 8px; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem; font-weight: bold;
@@ -47,10 +43,9 @@
       display: none; background: #0f172a; border: 1px solid #475569; border-radius: 8px;
       padding: 8px; margin-bottom: 10px; align-items: center; justify-content: space-between; gap: 10px;
     }
-    #preview-img { width: 65px; height: 65px; object-fit: cover; border-radius: 6px; border: 1px solid #8b5cf6; }
+    #preview-img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 2px solid #8b5cf6; }
     .preview-info { flex: 1; font-size: 0.85rem; color: #cbd5e1; }
-    .btn-remover { background: #ef4444; color: white; padding: 6px 10px; font-size: 0.8rem; border-radius: 6px; flex: none; }
-
+    .btn-remover { background: #ef4444; color: white; width: 34px; height: 34px; padding: 0; font-size: 1rem; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; }
     #resposta-ia {
       background: #0f172a; padding: 14px; border-radius: 8px; margin-top: 12px;
       line-height: 1.5; white-space: pre-wrap; font-size: 0.95rem; border-left: 4px solid #8b5cf6; display: none;
@@ -102,14 +97,13 @@
     <label class="file-label" for="imagemInput">📷 Anexar Print / Foto da Questão</label>
     <input type="file" id="imagemInput" accept="image/*" style="display:none;" onchange="carregarImagem(event)">
     
-    <!-- Filetinho com a miniatura do print anexado -->
     <div id="preview-box">
       <img id="preview-img" alt="Miniatura do print">
       <div class="preview-info">
         <strong style="color:#38bdf8;">Print anexado!</strong><br>
         <span id="nome-arquivo" style="font-size:0.75rem; color:#94a3b8;">Pronto para enviar</span>
       </div>
-      <button class="btn-remover" onclick="removerImagem()">✖ Remover</button>
+      <button class="btn-remover" onclick="removerImagem()" title="Remover print">✖</button>
     </div>
     
     <textarea id="perguntaInput" rows="3" placeholder="Digite sua dúvida ou cole o enunciado da questão..."></textarea>
@@ -119,7 +113,6 @@
   </div>
 
 </div>
-
 <script>
   let pdfDoc = null;
   let pageNum = 1;
@@ -139,18 +132,24 @@
   document.head.appendChild(scriptPdf);
 
   window.onload = () => {
-    const salva = localStorage.getItem('groq_api_key');
-    if (salva) {
-      document.getElementById('apiKeyInput').value = salva;
-      document.getElementById('statusChave').innerText = "✅ Chave salva no dispositivo.";
-    }
+    try {
+      const salva = localStorage.getItem('groq_api_key');
+      if (salva) {
+        document.getElementById('apiKeyInput').value = salva;
+        document.getElementById('statusChave').innerText = "✅ Chave salva no dispositivo.";
+      }
+    } catch (e) {}
   };
 
   function salvarChave() {
     const chave = document.getElementById('apiKeyInput').value.trim();
     if (chave) {
-      localStorage.setItem('groq_api_key', chave);
+      try {
+        localStorage.setItem('groq_api_key', chave);
+      } catch (e) {}
       document.getElementById('statusChave').innerText = "✅ Chave salva com sucesso!";
+    } else {
+      alert("Cole sua chave gsk_... antes de salvar.");
     }
   }
 
@@ -211,7 +210,6 @@
     });
   }
 
-  // Comprime e mostra o print no filetinho com miniatura
   function carregarImagem(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -240,3 +238,92 @@
       };
       imgTemp.src = e.target.result;
     };
+    reader.readAsDataURL(file);
+  }
+
+  function removerImagem() {
+    base64Image = null;
+    document.getElementById('imagemInput').value = "";
+    document.getElementById('preview-box').style.display = 'none';
+  }
+
+  async function perguntarIA() {
+    let salva = "";
+    try { salva = localStorage.getItem('groq_api_key'); } catch (e) {}
+    const apiKey = document.getElementById('apiKeyInput').value.trim() || salva;
+    const texto = document.getElementById('perguntaInput').value.trim();
+    const respDiv = document.getElementById('resposta-ia');
+    const btn = document.getElementById('btnEnviar');
+
+    if (!apiKey) {
+      alert("Por favor, cole sua chave gsk_... da Groq primeiro!");
+      return;
+    }
+    if (!texto && !base64Image) {
+      alert("Digite uma dúvida ou anexe o print de uma questão.");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "⏳ Analisando...";
+    respDiv.style.display = 'block';
+    respDiv.innerText = "Pensando na resposta...";
+
+    let modeloEscolhido = "openai/gpt-oss-120b";
+    let mensagens = [
+      {
+        role: "system",
+        content: "Você é um professor especialista no concurso da EPCAR (Ensino Médio). Explique as resoluções de Matemática, Português e Inglês passo a passo, com linguagem clara, direta e didática."
+      }
+    ];
+
+    if (base64Image) {
+      modeloEscolhido = "qwen/qwen3.8-27b";
+      mensagens.push({
+        role: "user",
+        content: [
+          { type: "text", text: texto || "Resolva esta questão da prova da EPCAR passo a passo e indique a alternativa correta." },
+          { type: "image_url", image_url: { url: base64Image } }
+        ]
+      });
+    } else {
+      mensagens.push({
+        role: "user",
+        content: texto
+      });
+    }
+
+    try {
+      const apiDomain = "api" + "." + "groq" + "." + "com";
+      const apiEndpoint = proto + apiDomain + "/openai/v1/chat/completions";
+      const response = await fetch(apiEndpoint, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: modeloEscolhido,
+          messages: mensagens,
+          temperature: 0.3
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) {
+        respDiv.innerText = "Erro da Groq: " + data.error.message;
+      } else {
+        respDiv.innerText = data.choices[0].message.content;
+      }
+    } catch (err) {
+      respDiv.innerText = "Erro de conexão: " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Resolver Questão com IA";
+    }
+  }
+</script>
+
+</body>
+</html>
+  
