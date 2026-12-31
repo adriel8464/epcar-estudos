@@ -84,9 +84,7 @@
   </div>
 
   <div class="card">
-    <h2>📚 Provas Anteriores</h2>
-    <select id="anoSelect">
-      <option value="2026">Prova EPCAR 2026</option>
+        <select id="anoSelect">
       <option value="2025" selected>Prova EPCAR 2025</option>
       <option value="2024">Prova EPCAR 2024</option>
       <option value="2023">Prova EPCAR 2023</option>
@@ -95,9 +93,7 @@
       <option value="2020">Prova EPCAR 2020</option>
       <option value="2019">Prova EPCAR 2019</option>
       <option value="2018">Prova EPCAR 2018</option>
-      <option value="2017">Prova EPCAR 2017</option>
       <option value="2016">Prova EPCAR 2016</option>
-      <option value="2015">Prova EPCAR 2015</option>
     </select>
     <div class="btn-group">
       <button class="btn-primary" onclick="iniciarPDF('prova')">📄 Ver Prova</button>
@@ -142,6 +138,17 @@
 
 </div>
 <script>
+    const arquivosPorAno = {
+    "2025": { prova: "prova2025.pdf", gabarito: "gabarito2025.pdf" },
+    "2024": { prova: "prova2024.pdf", gabarito: "gabarito 2024.pdf" },
+    "2023": { prova: "prova2023.pdf", gabarito: "gabarito2023.pdf" },
+    "2022": { prova: "prova2022.pdf", gabarito: "gabarito2022.pdf" },
+    "2021": { prova: "prova2021.pdf", gabarito: "gabarito2021.pdf" },
+    "2020": { prova: "prova2020.pdf", gabarito: "gabarito2020.pdf" },
+    "2019": { prova: "2019-epcar-portmat-ing.pdf", gabarito: "2019-epcar-gabarito-portmating.pdf" },
+    "2018": { prova: "2018-epcar-portmat-ing.pdf", gabarito: "2018-epcar-gabarito-portmating.pdf" },
+    "2016": { prova: "2016-EPCAr-PORTMAT.pdf", gabarito: "2016-EPCAr-GABARITO-PORTMA.pdf" }
+  };
   let pdfDoc = null;
   let pageNum = 1;
   let zoomPercent = 100;
@@ -258,7 +265,13 @@
     }
     const ano = document.getElementById('anoSelect').value;
     const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-    const url = base + tipo + ano + ".pdf";
+        const item = arquivosPorAno[ano];
+    if (!item || !item[tipo]) {
+      alert("Arquivo não encontrado para este ano.");
+      return;
+    }
+    const url = base + encodeURIComponent(item[tipo]);
+    
 
     const container = document.getElementById('leitor-interno');
     container.style.display = 'block';
